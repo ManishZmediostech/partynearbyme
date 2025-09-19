@@ -3,7 +3,6 @@ const otpService = require("../services/otpService");
 const generateToken = require("../utils/generateToken");
 const bcrypt = require("bcryptjs");
 
-
 // -------------------- UTILITY --------------------
 const isAdult = (dob) => {
   const today = new Date();
@@ -24,27 +23,70 @@ exports.registerUser = async (req, res) => {
       return res.status(400).json({ message: "All fields are required" });
     }
     if (!/^[A-Za-z ]+$/.test(name))
-      return res.status(400).json({ message: "Name must contain alphabets only" });
+      return res
+        .status(400)
+        .json({ message: "Name must contain alphabets only" });
     if (!/^\S+@\S+\.\S+$/.test(email))
       return res.status(400).json({ message: "Invalid email format" });
     if (!/^\d{10}$/.test(phone))
       return res.status(400).json({ message: "Phone must be 10 digits" });
-    if (password.length < 8 || !/\d/.test(password) || !/[!@#$%^&*]/.test(password))
+    if (
+      password.length < 8 ||
+      !/\d/.test(password) ||
+      !/[!@#$%^&*]/.test(password)
+    )
       return res.status(400).json({
-        message: "Password must be at least 8 chars and include number & special char",
+        message:
+          "Password must be at least 8 chars and include number & special char",
       });
     if (!isAdult(dob))
-      return res.status(400).json({ message: "User must be at least 18 years old" });
-
-    // Check existing user
-    const existingUser = await User.findOne({ $or: [{ email }, { phone }] });
-    if (existingUser) return res.status(400).json({ message: "User already exists" });
+      return res
+        .status(400)
+        .json({ message: "User must be at least 18 years old" });
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create user
-    const user = await User.create({
+    // Generate OTP
+    const otp = otpService.generateOtp();
+    const otpExpires = Date.now() + 5 * 60 * 1000;
+
+    // Check if user already exists
+    let user = await User.findOne({ $or: [{ email }, { phone }] });
+
+    if (user) {
+      if (user.isVerified) {
+        // ✅ Already registered & verified
+        return res
+          .status(400)
+          .json({ message: "User already exists and verified" });
+      } else {
+        // ✅ Exists but not verified → update details & resend OTP
+        user = await User.findOneAndUpdate(
+          { _id: user._id },
+          {
+            name,
+            email,
+            phone,
+            password: hashedPassword,
+            dob,
+            gender,
+            city,
+            otp,
+            otpExpires,
+          },
+          { new: true }
+        );
+
+        await otpService.sendOtp(phone, otp);
+        return res.json({
+          message: "OTP resent. Please verify to complete registration.",
+        });
+      }
+    }
+
+    // ✅ New user → create fresh record
+    user = new User({
       name,
       email,
       phone,
@@ -53,15 +95,11 @@ exports.registerUser = async (req, res) => {
       gender,
       city,
       isVerified: false,
+      otp,
+      otpExpires,
     });
 
-    // Generate OTP
-    const otp = otpService.generateOtp();
-    user.otp = otp;
-    user.otpExpires = Date.now() + 5 * 60 * 1000; // 5 min expiry
     await user.save();
-
-    // Send OTP
     await otpService.sendOtp(phone, otp);
 
     res.status(201).json({ message: "User registered. Please verify OTP." });
@@ -77,7 +115,8 @@ exports.verifyUserOtp = async (req, res) => {
     const { phone, otp } = req.body;
     const user = await User.findOne({ phone });
     if (!user) return res.status(400).json({ message: "User not found" });
-    if (user.isVerified) return res.status(400).json({ message: "User already verified" });
+    if (user.isVerified)
+      return res.status(400).json({ message: "User already verified" });
 
     if (user.otp !== otp || Date.now() > user.otpExpires) {
       return res.status(400).json({ message: "Invalid or expired OTP" });
@@ -104,14 +143,20 @@ exports.loginUser = async (req, res) => {
     const { phone, password } = req.body;
     const user = await User.findOne({ phone });
     if (!user) return res.status(400).json({ message: "User not found" });
-    if (!user.isVerified) return res.status(401).json({ message: "Please verify your OTP first" });
+    if (!user.isVerified)
+      return res.status(401).json({ message: "Please verify your OTP first" });
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
+    if (!isMatch)
+      return res.status(400).json({ message: "Invalid credentials" });
 
-    const token = generateToken(user._id, "user");
+    // const token = generateToken(user._id, "user");
 
-    res.json({ message: "Login successful", token, user });
+    res.json({
+      message: "Login successful",
+      token: generateToken(user._id, "user"),
+      user,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error", error: err.message });
@@ -150,7 +195,9 @@ exports.resetPassword = async (req, res) => {
     const { phone, otp, newPassword } = req.body;
 
     if (!phone || !otp || !newPassword) {
-      return res.status(400).json({ message: "Phone, OTP, and new password are required" });
+      return res
+        .status(400)
+        .json({ message: "Phone, OTP, and new password are required" });
     }
 
     const user = await User.findOne({ phone });
@@ -160,9 +207,14 @@ exports.resetPassword = async (req, res) => {
       return res.status(400).json({ message: "Invalid or expired OTP" });
     }
 
-    if (newPassword.length < 8 || !/\d/.test(newPassword) || !/[!@#$%^&*]/.test(newPassword)) {
+    if (
+      newPassword.length < 8 ||
+      !/\d/.test(newPassword) ||
+      !/[!@#$%^&*]/.test(newPassword)
+    ) {
       return res.status(400).json({
-        message: "Password must be at least 8 chars and include number & special char",
+        message:
+          "Password must be at least 8 chars and include number & special char",
       });
     }
 
@@ -182,4 +234,30 @@ exports.resetPassword = async (req, res) => {
   }
 };
 
+// -------------------- RESEND OTP --------------------
 
+exports.resendUserOtp = async (req, res) => {
+  try {
+    const { phone } = req.body;
+    if (!phone) return res.status(400).json({ message: "Phone is required" });
+
+    const user = await User.findOne({ phone });
+    if (!user) return res.status(400).json({ message: "User not found" });
+    if (user.isVerified)
+      return res.status(400).json({ message: "User already verified" });
+
+    // Generate new OTP
+    const otp = otpService.generateOtp();
+    user.otp = otp;
+    user.otpExpires = Date.now() + 5 * 60 * 1000;
+    await user.save();
+
+    // Send OTP
+    await otpService.sendOtp(phone, otp);
+
+    res.json({ message: "OTP resent successfully" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
