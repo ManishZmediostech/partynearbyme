@@ -227,7 +227,7 @@ exports.resetPartnerPassword = async (req, res) => {
 exports.resendPartnerOtp = async (req, res) => {
   try {
     const { phone } = req.body;
-    if (!phone) return res.status(400).json({ message: "UserId is required" });
+    if (!phone) return res.status(400).json({ message: "phone is required" });
 
     const partner = await Partner.findOne({ phone });
     if (!partner) return res.status(400).json({ message: "Partner not found" });

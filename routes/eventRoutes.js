@@ -16,9 +16,9 @@ router.get("/", getAllEvents);
 router.get("/:id", getEventById);
 
 // Partner only
-router.post("/", protect, authorizeRoles("partner"), createEvent);
-router.get("/partner/my-events", protect, authorizeRoles("partner"), getMyEvents);
-router.put("/:id", protect, authorizeRoles("partner"), updateEvent);
-router.delete("/:id", protect, authorizeRoles("partner"), deleteEvent);
+router.post("/", protect, createEvent);
+router.get("/partner/my-events", protect, getMyEvents);
+router.put("/:id", protect, updateEvent);
+router.delete("/:id", protect, deleteEvent);
 
 module.exports = router;

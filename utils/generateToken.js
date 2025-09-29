@@ -1,10 +1,11 @@
 const jwt = require("jsonwebtoken");
 
 const generateToken = (id, role) => {
+  console.log("Signing token with secret:", process.env.JWT_SECRET); // 👈 debug
   return jwt.sign(
-    { id, role }, // store both ID and role in token
+    { id, role },
     process.env.JWT_SECRET,
-    { expiresIn: "7d" } // token valid for 7 days
+    { expiresIn: "7d" }
   );
 };
 
