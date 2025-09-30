@@ -20,6 +20,7 @@ exports.createClub = async (req, res) => {
       gstNumber,
       clubType,
       facilities,
+      
       media,
     });
 

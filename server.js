@@ -19,7 +19,7 @@ app.use("/api/users", usersRoutes);
 app.use("/api/partners", partnerRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/event", eventRoutes);
-app.use("/api/clubs", clubRoutes);
+app.use("/api/partners/clubs", clubRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT} 🚀`));
