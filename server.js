@@ -18,7 +18,7 @@ app.use(express.json());
 app.use("/api/users", usersRoutes);
 app.use("/api/partners", partnerRoutes);
 app.use("/api/admin", adminRoutes);
-app.use("/api/partner/event", eventRoutes);
+app.use("/api/partners/event", eventRoutes);
 app.use("/api/partners/clubs", clubRoutes);
 
 const PORT = process.env.PORT || 5000;
