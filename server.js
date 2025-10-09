@@ -3,10 +3,10 @@ const dotenv = require("dotenv");
 dotenv.config();
 const connectDB = require("./config/db");
 
-// const partnerRoutes = require("./routes/partnerRoutes");
+const partnerRoutes = require("./routes/partnerRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const usersRoutes = require("./routes/usersRoutes");
-// const eventRoutes = require("./routes/eventRoutes");
+const eventRoutes = require("./routes/eventRoutes");
 const clubRoutes = require("./routes/clubRoutes");
 
 connectDB();
