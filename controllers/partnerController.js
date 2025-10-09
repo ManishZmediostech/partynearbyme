@@ -41,7 +41,6 @@ exports.registerPartner = async (req, res) => {
         return res.status(400).json({ message: "Partner already registered" });
       } else {
         // 🔄 Not verified → update fields & resend OTP
-        const hashedPassword = await bcrypt.hash(password, 10);
         const otp = otpService.generateOtp();
 
         partner.ownerName = ownerName;
@@ -60,7 +59,6 @@ exports.registerPartner = async (req, res) => {
     }
 
     // 🆕 New Partner → save with isVerified false
-    const hashedPassword = await bcrypt.hash(password, 10);
     const otp = otpService.generateOtp();
 
     partner = new Partner({
@@ -91,7 +89,8 @@ exports.verifyPartnerOtp = async (req, res) => {
 
     const partner = await Partner.findOne({ phone });
     if (!partner) return res.status(400).json({ message: "Partner not found" });
-    if (partner.isVerified) return res.status(400).json({ message: "Already verified" });
+    if (partner.isVerified)
+      return res.status(400).json({ message: "Already verified" });
 
     if (partner.otp !== otp || Date.now() > partner.otpExpires) {
       return res.status(400).json({ message: "Invalid or expired OTP" });
@@ -108,7 +107,6 @@ exports.verifyPartnerOtp = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
-
 
 // Partner login
 exports.loginPartner = async (req, res) => {
@@ -148,7 +146,6 @@ exports.loginPartner = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
-
 
 // -------------------- FORGOT PASSWORD --------------------
 exports.forgotPartnerPassword = async (req, res) => {

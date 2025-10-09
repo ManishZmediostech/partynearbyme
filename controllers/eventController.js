@@ -9,18 +9,33 @@ exports.createEvent = async (req, res) => {
     const partnerId = req.user.id;
     const partner = await Partner.findById(partnerId);
 
-    if (!partner || !partner.isApproved) {
-      return res.status(403).json({ message: "Only approved partners can create events" });
+    if (!partner) {
+      return res
+        .status(403)
+        .json({ message: "Only partners can create events  " });
     }
 
-    const { eventName, dateTime, artistName, eventType, withoutTable, withTable, description, tables } = req.body;
+    const {
+      eventName,
+      dateTime,
+      artistName,
+      eventType,
+      withoutTable,
+      withTable,
+      description,
+      tables,
+    } = req.body;
 
     // Validation
     if (!eventName || eventName.length > 100) {
-      return res.status(400).json({ message: "Event name is required and max 100 chars" });
+      return res
+        .status(400)
+        .json({ message: "Event name is required and max 100 chars" });
     }
     if (!dateTime || new Date(dateTime) <= new Date()) {
-      return res.status(400).json({ message: "Date & Time must be in the future" });
+      return res
+        .status(400)
+        .json({ message: "Date & Time must be in the future" });
     }
 
     // Save Event
@@ -57,7 +72,12 @@ exports.createEvent = async (req, res) => {
 exports.getAllEvents = async (req, res) => {
   try {
     const events = await Event.find().populate("partner", "clubName ownerName");
-    res.json(events);
+    res.json({
+      data:events,
+      total: events.length,
+      success:true
+
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -66,9 +86,12 @@ exports.getAllEvents = async (req, res) => {
 // ✅ Get Single Event
 exports.getEventById = async (req, res) => {
   try {
-    const event = await Event.findById(req.params.id).populate("partner", "clubName ownerName");
+    const event = await Event.findById(req.params.id).populate(
+      "partner",
+      "clubName ownerName"
+    );
     if (!event) return res.status(404).json({ message: "Event not found" });
-    res.json(event);
+    res.json({data:event ,success:true,message:"Event fetched successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -81,7 +104,9 @@ exports.updateEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     if (event.partner.toString() !== req.user.id) {
-      return res.status(403).json({ message: "You can only update your own events" });
+      return res
+        .status(403)
+        .json({ message: "You can only update your own events" });
     }
 
     Object.assign(event, req.body); // update only provided fields
@@ -100,17 +125,20 @@ exports.deleteEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     if (event.partner.toString() !== req.user.id) {
-      return res.status(403).json({ message: "You can only delete your own events" });
+      return res
+        .status(403)
+        .json({ message: "You can only delete your own events" });
     }
 
     await Table.deleteMany({ event: event._id });
-    await event.remove();
+    await event.deleteOne(); // ✅ modern replacement
 
     res.json({ message: "Event deleted successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
+
 
 // ✅ Get Events by Partner (Dashboard)
 exports.getMyEvents = async (req, res) => {

@@ -5,12 +5,14 @@ exports.createClub = async (req, res) => {
   try {
     const partnerId = req.user.id;
     console.log(partnerId, "partner");
-    const { clubName, clubAddress, location, gstNumber, clubType, facilities } = req.body;
+    const { clubName, clubAddress, location, gstNumber, clubType, facilities } =
+      req.body;
 
-    const media = req.files?.map(file => ({
-      url: `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${file.key}`,
-      type: file.mimetype.startsWith("video") ? "video" : "image",
-    })) || [];
+    const media =
+      req.files?.map((file) => ({
+        url: `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${file.key}`,
+        type: file.mimetype.startsWith("video") ? "video" : "image",
+      })) || [];
 
     const club = await Club.create({
       partnerId,
@@ -20,14 +22,14 @@ exports.createClub = async (req, res) => {
       gstNumber,
       clubType,
       facilities,
-      
+
       media,
     });
 
     res.status(201).json({
       message: "Club created successfully",
       data: club,
-      success: true
+      success: true,
     });
   } catch (err) {
     console.error("Controller error:", err);
@@ -43,7 +45,7 @@ exports.getAllClubs = async (req, res) => {
     res.status(200).json({
       message: "All clubs fetched successfully",
       data: clubs,
-      success: true
+      success: true,
     });
   } catch (err) {
     console.error(err);
@@ -60,7 +62,7 @@ exports.getPartnerClubs = async (req, res) => {
     res.status(200).json({
       message: "Clubs fetched successfully",
       data: clubs,
-      success: true
+      success: true,
     });
   } catch (err) {
     console.error(err);
@@ -76,15 +78,20 @@ exports.updateClub = async (req, res) => {
 
     const club = await Club.findById(id);
     if (!club) {
-      return res.status(404).json({ message: "Club not found", success: false });
+      return res
+        .status(404)
+        .json({ message: "Club not found", success: false });
     }
 
     if (club.partnerId.toString() !== partnerId) {
-      return res.status(403).json({ message: "Not authorized", success: false });
+      return res
+        .status(403)
+        .json({ message: "Not authorized", success: false });
     }
 
     // Extract fields from req.body (all will be strings when using FormData)
-    let { clubName, gstNumber, clubType, facilities, clubAddress, location } = req.body;
+    let { clubName, gstNumber, clubType, facilities, clubAddress, location } =
+      req.body;
 
     // ✅ Update simple fields
     if (clubName) club.clubName = clubName;
@@ -94,7 +101,9 @@ exports.updateClub = async (req, res) => {
     // ✅ Handle array (facilities)
     if (facilities) {
       try {
-        club.facilities = Array.isArray(facilities) ? facilities : JSON.parse(facilities);
+        club.facilities = Array.isArray(facilities)
+          ? facilities
+          : JSON.parse(facilities);
       } catch {
         club.facilities = [facilities]; // fallback if single string
       }
@@ -134,9 +143,17 @@ exports.deleteClub = async (req, res) => {
     const partnerId = req.user.id;
 
     const club = await Club.findById(id);
-    if (!club) return res.status(404).json({ message: "Club not found", success: false });
+    if (!club)
+      return res
+        .status(404)
+        .json({ message: "Club not found", success: false });
     if (club.partnerId.toString() !== partnerId)
-      return res.status(403).json({ message: "Not authorized to delete this club", success: false });
+      return res
+        .status(403)
+        .json({
+          message: "Not authorized to delete this club",
+          success: false,
+        });
 
     await club.deleteOne();
     res.json({ message: "Club deleted successfully", success: true });
@@ -152,11 +169,16 @@ exports.addClubMedia = async (req, res) => {
     const partnerId = req.user.id;
 
     const club = await Club.findById(id);
-    if (!club) return res.status(404).json({ message: "Club not found", success: false });
+    if (!club)
+      return res
+        .status(404)
+        .json({ message: "Club not found", success: false });
     if (club.partnerId.toString() !== partnerId)
-      return res.status(403).json({ message: "Not authorized to update media", success: false });
+      return res
+        .status(403)
+        .json({ message: "Not authorized to update media", success: false });
 
-    const newMedia = req.files.map(file => ({
+    const newMedia = req.files.map((file) => ({
       url: file.location,
       type: file.mimetype.startsWith("video") ? "video" : "image",
     }));
@@ -167,7 +189,7 @@ exports.addClubMedia = async (req, res) => {
     res.json({
       message: "Media added successfully",
       data: club,
-      success: true
+      success: true,
     });
   } catch (err) {
     res.status(500).json({ message: err.message, success: false });
@@ -181,17 +203,22 @@ exports.deleteClubMedia = async (req, res) => {
     const partnerId = req.user.id;
 
     const club = await Club.findById(id);
-    if (!club) return res.status(404).json({ message: "Club not found", success: false });
+    if (!club)
+      return res
+        .status(404)
+        .json({ message: "Club not found", success: false });
     if (club.partnerId.toString() !== partnerId)
-      return res.status(403).json({ message: "Not authorized to delete media", success: false });
+      return res
+        .status(403)
+        .json({ message: "Not authorized to delete media", success: false });
 
-    club.media = club.media.filter(m => m._id.toString() !== mediaId);
+    club.media = club.media.filter((m) => m._id.toString() !== mediaId);
     await club.save();
 
     res.json({
       message: "Media deleted successfully",
       data: club,
-      success: true
+      success: true,
     });
   } catch (err) {
     res.status(500).json({ message: err.message, success: false });

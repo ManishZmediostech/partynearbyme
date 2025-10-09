@@ -1,15 +1,41 @@
 const express = require("express");
-const { approvePartner, rejectPartner, getAllPartners, loginAdmin } = require("../controllers/adminController");
-const { protect, } = require("../middlewares/authMiddleware");
+const { protect, authorizeRoles } = require("../middlewares/authMiddleware");
+const adminController = require("../controllers/adminController");
 
 const router = express.Router();
 
-// -------------------- Public --------------------
-router.post("/login", loginAdmin);
+// Admin login
+router.post("/login", adminController.loginAdmin);
 
-// -------------------- Protected (Admin Only) --------------------
-router.get("/partners", protect, getAllPartners);
-router.put("/partners/:id/approve", protect, approvePartner);
-router.put("/partners/:id/reject", protect, rejectPartner);
+// Protected admin routes
+router.get( "/partners",protect,authorizeRoles("admin"),adminController.getAllPartners);
+router.get(
+  "/clubs",
+  protect,
+  authorizeRoles("admin"),
+  adminController.getAllClubs
+);
+
+// Approve or Reject clubs
+router.put(
+  "/clubs/:id/approve",
+  protect,
+  authorizeRoles("admin"),
+  adminController.approveClub
+);
+router.put(
+  "/clubs/:id/reject",
+  protect,
+  authorizeRoles("admin"),
+  adminController.rejectClub
+);
+
+// Dashboard summary
+router.get(
+  "/dashboard/summary",
+  protect,
+  authorizeRoles("admin"),
+  adminController.getDashboardSummary
+);
 
 module.exports = router;
