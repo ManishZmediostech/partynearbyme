@@ -28,6 +28,7 @@ router.post(
 //   protect,
 //   authorizeRoles("partner"),
 //   clubController.updateClub
+
 // );
 
 router.put(

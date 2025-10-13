@@ -106,7 +106,11 @@ exports.verifyPartnerOtp = async (req, res) => {
     partner.otpExpires = undefined;
     await partner.save();
 
-    res.json({ message: "OTP verified successfully. Partner registered ." });
+    res.json({
+      token: generateToken(partner._id, "partner"),
+      partner:partner,
+      message: "OTP verified successfully. Partner registered .",
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
