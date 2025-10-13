@@ -102,7 +102,11 @@ exports.registerUser = async (req, res) => {
     await user.save();
     await otpService.sendOtp(phone, otp);
 
-    res.status(201).json({ message: "User registered. Please verify OTP." });
+    res.status(201).json({
+      user,
+      token: generateToken(user._id, "user"),
+      message: "User registered. Please verify OTP.",
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error", error: err.message });

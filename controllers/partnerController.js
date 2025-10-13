@@ -75,7 +75,11 @@ exports.registerPartner = async (req, res) => {
     await partner.save();
     await otpService.sendOtp(phone, otp);
 
-    res.status(201).json({ message: "Partner registered. Please verify OTP." });
+    res.status(201).json({
+      token: generateToken(partner._id, "partner"),
+      partner,
+      message: "Partner registered. Please verify OTP.",
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message });
